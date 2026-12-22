@@ -21,23 +21,54 @@ public class CuentaController : Controller
         return View();
     }
 
+    // C1 - AUTENTICACIÓN SEGURA: hash BCrypt + bloqueo tras 3 intentos fallidos
     [HttpPost]
     public async Task<IActionResult> Login(string usuario, string contrasena)
     {
-        // VULNERABLE: SQL concatenado y contraseña guardada en texto plano
-        string sql = $"SELECT Usuario, Rol FROM Usuarios WHERE Usuario = '{usuario}' AND Contrasena = '{contrasena}'";
-
         using var cn = new SqlConnection(_cadena);
         cn.Open();
-        using var cmd = new SqlCommand(sql, cn);
-        using var dr = cmd.ExecuteReader();
 
-        if (dr.Read())
+        // 1. Buscar al usuario (solo por nombre; la contraseña se verifica con BCrypt)
+        string? hash = null, rol = null;
+        DateTime? bloqueadoHasta = null;
+        using (var cmd = new SqlCommand("SELECT Contrasena, Rol, BloqueadoHasta FROM Usuarios WHERE Usuario = @u", cn))
         {
+            cmd.Parameters.AddWithValue("@u", usuario ?? "");
+            using var dr = cmd.ExecuteReader();
+            if (dr.Read())
+            {
+                hash = dr.GetString(0);
+                rol = dr.GetString(1);
+                bloqueadoHasta = dr.IsDBNull(2) ? null : dr.GetDateTime(2);
+            }
+        }
+
+        if (hash == null)
+        {
+            ViewBag.Error = "Usuario o contraseña incorrectos";
+            return View();
+        }
+
+        // 2. ¿La cuenta está bloqueada?
+        if (bloqueadoHasta > DateTime.Now)
+        {
+            ViewBag.Error = $"Cuenta bloqueada por intentos fallidos. Intente después de las {bloqueadoHasta:HH:mm}.";
+            return View();
+        }
+
+        // 3. Verificar la contraseña contra el hash
+        if (BCrypt.Net.BCrypt.Verify(contrasena ?? "", hash))
+        {
+            using (var ok = new SqlCommand("UPDATE Usuarios SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE Usuario = @u", cn))
+            {
+                ok.Parameters.AddWithValue("@u", usuario);
+                ok.ExecuteNonQuery();
+            }
+
             var claims = new List<Claim>
             {
-                new Claim(ClaimTypes.Name, dr.GetString(0)),
-                new Claim(ClaimTypes.Role, dr.GetString(1))
+                new Claim(ClaimTypes.Name, usuario!),
+                new Claim(ClaimTypes.Role, rol!)
             };
             var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -47,6 +78,24 @@ public class CuentaController : Controller
                 new AuthenticationProperties { IsPersistent = true });
 
             return RedirectToAction("Index", "Clientes");
+        }
+
+        // 4. Contraseña incorrecta: sumar intento y bloquear 5 minutos al tercero
+        using (var fallo = new SqlCommand(@"
+            UPDATE Usuarios
+            SET IntentosFallidos = IntentosFallidos + 1,
+                BloqueadoHasta = CASE WHEN IntentosFallidos + 1 >= 3
+                                      THEN DATEADD(MINUTE, 5, GETDATE()) ELSE NULL END
+            OUTPUT inserted.BloqueadoHasta
+            WHERE Usuario = @u", cn))
+        {
+            fallo.Parameters.AddWithValue("@u", usuario);
+            var resultado = fallo.ExecuteScalar();
+            if (resultado != null && resultado != DBNull.Value)
+            {
+                ViewBag.Error = "Demasiados intentos fallidos. La cuenta se bloqueó por 5 minutos.";
+                return View();
+            }
         }
 
         ViewBag.Error = "Usuario o contraseña incorrectos";
