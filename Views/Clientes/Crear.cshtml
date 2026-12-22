@@ -1,0 +1,27 @@
+﻿@model TiendaSegura.Models.Cliente
+@{
+    ViewData["Title"] = "Nuevo cliente";
+}
+
+<h2>Nuevo cliente</h2>
+
+<form asp-action="Crear" method="post" style="max-width:500px">
+    <div class="mb-3">
+        <label class="form-label">Nombre</label>
+        <input asp-for="Nombre" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Cédula</label>
+        <input asp-for="Cedula" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Correo</label>
+        <input asp-for="Correo" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Teléfono</label>
+        <input asp-for="Telefono" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-success">Guardar</button>
+    <a asp-action="Index" class="btn btn-secondary">Volver</a>
+</form>

@@ -1,0 +1,45 @@
+﻿@model List<TiendaSegura.Models.Cliente>
+@{
+    ViewData["Title"] = "Clientes";
+}
+
+<h2>Clientes</h2>
+
+<form method="get" class="d-flex mb-3" style="max-width:500px">
+    <input type="text" name="buscar" value="@ViewBag.Buscar" class="form-control me-2" placeholder="Buscar por nombre" />
+    <button type="submit" class="btn btn-secondary">Buscar</button>
+</form>
+
+<a asp-action="Crear" class="btn btn-success mb-3">Nuevo cliente</a>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Id</th>
+            <th>Nombre</th>
+            <th>Cédula</th>
+            <th>Correo</th>
+            <th>Teléfono</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@c.Id</td>
+                <!-- VULNERABLE: Html.Raw no codifica el texto (permite XSS) -->
+                <td>@Html.Raw(c.Nombre)</td>
+                <td>@c.Cedula</td>
+                <td>@c.Correo</td>
+                <td>@c.Telefono</td>
+                <td>
+                    <a asp-action="Editar" asp-route-id="@c.Id" class="btn btn-sm btn-primary">Editar</a>
+                    <form asp-action="Eliminar" asp-route-id="@c.Id" method="post" style="display:inline">
+                        <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
