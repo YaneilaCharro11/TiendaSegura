@@ -75,7 +75,7 @@ public class CuentaController : Controller
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 new ClaimsPrincipal(identidad),
-                new AuthenticationProperties { IsPersistent = true });
+                new AuthenticationProperties { IsPersistent = false });
 
             return RedirectToAction("Index", "Clientes");
         }
@@ -100,5 +100,14 @@ public class CuentaController : Controller
 
         ViewBag.Error = "Usuario o contraseña incorrectos";
         return View();
+    }
+
+    // C2 - CERRAR SESIÓN: elimina la cookie de sesión
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Salir()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return RedirectToAction("Login");
     }
 }
