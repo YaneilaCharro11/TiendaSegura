@@ -52,4 +52,10 @@ public class CuentaController : Controller
         ViewBag.Error = "Usuario o contraseña incorrectos";
         return View();
     }
+
+    [HttpGet]
+    public IActionResult AccesoDenegado()
+    {
+        return View();
+    }
 }
