@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using TiendaSegura.Models;
 
 namespace TiendaSegura.Controllers;
 
-// VULNERABLE: no tiene [Authorize], cualquiera entra sin iniciar sesión
+[Authorize]
 public class ClientesController : Controller
 {
     private readonly string _cadena;
@@ -45,7 +46,7 @@ public class ClientesController : Controller
         cmd.ExecuteNonQuery();
     }
 
-    // LISTA + BÚSQUEDA (VULNERABLE: SQL concatenado)
+    // LISTA + BÚSQUEDA (Accesible para Admin y Vendedor)
     public IActionResult Index(string? buscar)
     {
         string sql = "SELECT Id, Nombre, Cedula, Correo, Telefono FROM Clientes";
@@ -57,12 +58,14 @@ public class ClientesController : Controller
         return View(Consultar(sql));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet]
     public IActionResult Crear()
     {
         return View(new Cliente());
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public IActionResult Crear(Cliente c)
     {
@@ -70,6 +73,7 @@ public class ClientesController : Controller
         return RedirectToAction("Index");
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet]
     public IActionResult Editar(int id)
     {
@@ -78,6 +82,7 @@ public class ClientesController : Controller
         return View(c);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public IActionResult Editar(Cliente c)
     {
@@ -85,6 +90,7 @@ public class ClientesController : Controller
         return RedirectToAction("Index");
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public IActionResult Eliminar(int id)
     {

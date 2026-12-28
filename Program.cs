@@ -4,11 +4,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
-// Autenticación por cookies (versión INSEGURA a propósito: dura 30 días)
+// Autenticación por cookies con ruta de Acceso Denegado (Control 3 - RBAC)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
         o.LoginPath = "/Cuenta/Login";
+        o.AccessDeniedPath = "/Cuenta/AccesoDenegado";
         o.ExpireTimeSpan = TimeSpan.FromDays(30);
     });
 
